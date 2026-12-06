@@ -1024,7 +1024,10 @@ class UDPTransport:
 
     def start(self):
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        # No SO_REUSEADDR here: UDP has no TIME_WAIT to wait out, and with it a
+        # second process binds the same port silently on Linux (and can steal
+        # it on Windows), so the retry below never runs and datagrams split
+        # between two nodes. Without it a held port fails to bind on every OS.
         self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
         for candidate in range(self.port, self.port + PORT_BIND_RETRIES):
             try:

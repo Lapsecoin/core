@@ -1882,7 +1882,7 @@ def create_private_app(node, pool, private_port=8335, public_port=8333,
             return jsonify({"ok": False, "error": "need valid host and port"}), 400
         host = host.strip()
         try:
-            ip = socket.getaddrinfo(host, port, socket.AF_UNSPEC,
+            ip = socket.getaddrinfo(host, port, socket.AF_INET,
                                     socket.SOCK_DGRAM)[0][4][0]
         except (socket.gaierror, UnicodeError, OSError):
             return jsonify({"ok": False, "error": f"cannot resolve {host}"}), 400

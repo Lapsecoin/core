@@ -50,6 +50,21 @@ def _subnet_key(addr: str) -> str | None:
 _CGNAT = ipaddress.ip_network("100.64.0.0/10")
 
 
+def public_ipv4(text) -> str | None:
+    """The public IPv4 address in text (whitespace allowed), else None.
+
+    The transport is IPv4 only (AF_INET sockets, 0.0.0.0 binds), so an IPv6
+    address, a hostname or a private one is never a usable external address
+    for this node, whatever machine or network it runs on."""
+    try:
+        ip = ipaddress.ip_address(str(text).strip())
+    except ValueError:
+        return None
+    if ip.version != 4 or not ip.is_global:
+        return None
+    return str(ip)
+
+
 def is_routable_peer_addr(addr: str) -> bool:
     """Reject loopback/private/link-local/multicast/CGNAT hosts. A malicious
     DHT or peer-exchange entry pointing at e.g. 127.0.0.1 or a 10.x address
@@ -60,7 +75,9 @@ def is_routable_peer_addr(addr: str) -> bool:
         ip = ipaddress.ip_address(host)
     except (ValueError, AttributeError):
         return False
-    if ip.version == 4 and ip in _CGNAT:
+    if ip.version != 4:
+        return False  # UDP transport is IPv4 only: an IPv6 peer can never be reached
+    if ip in _CGNAT:
         return False
     return not (ip.is_private or ip.is_loopback or ip.is_link_local
                 or ip.is_multicast or ip.is_reserved or ip.is_unspecified)

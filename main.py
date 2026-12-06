@@ -38,6 +38,7 @@ import argparse
 import collections
 import logging
 import logging.handlers
+import socket
 import os
 import queue
 import sys
@@ -811,7 +812,14 @@ def main():
         for peer in args.peer:
             parts = peer.split(":")
             if len(parts) == 2:
-                discovery.add_bootstrap_peer(f"{parts[0]}:{parts[1]}")
+                try:
+                    # IPv4 only, whatever the resolver prefers: the transport is AF_INET.
+                    host = socket.getaddrinfo(parts[0], int(parts[1]), socket.AF_INET,
+                                              socket.SOCK_DGRAM)[0][4][0]
+                except (OSError, ValueError, UnicodeError):
+                    log.warning("[peers] --peer %s has no IPv4 address, ignoring", peer)
+                    continue
+                discovery.add_bootstrap_peer(f"{host}:{parts[1]}")
 
         threading.Thread(target=discovery.run, daemon=True).start()
         threading.Thread(target=http_probe.run, args=(pool,), daemon=True).start()

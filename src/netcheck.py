@@ -66,7 +66,8 @@ def _https_ip(url):
     try:
         r = requests.get(url, timeout=HTTPS_TIMEOUT)
         if r.status_code == 200:
-            return r.text.strip() or None
+            from peerpool import public_ipv4
+            return public_ipv4(r.text)
     except Exception:
         pass
     return None

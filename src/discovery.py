@@ -47,15 +47,17 @@ from concurrent.futures import ThreadPoolExecutor
 from discovery_dht import DHTDiscovery, PUT_REFRESH_INTERVAL
 from logthrottle import Throttle, more
 from params import PEERS_PER_MESSAGE_LIMIT
-from peerpool import is_routable_peer_addr
+from peerpool import is_routable_peer_addr, public_ipv4
 
 log = logging.getLogger("ec.discovery")
 
 PEER_CACHE_FILE      = "lapsecoin_peers.json"
 # Web services that answer with the caller's public IP. Also what the
 # connection check asks.
-IP_ECHO_URLS = ("https://api.ipify.org",
-                "https://icanhazip.com",
+# IPv4-only endpoints, and every answer is still checked with public_ipv4:
+# the transport is IPv4 only, so an IPv6 answer would be a wrong address.
+IP_ECHO_URLS = ("https://api4.ipify.org",
+                "https://ipv4.icanhazip.com",
                 "https://checkip.amazonaws.com")
 SAVE_INTERVAL        = 300
 GET_INTERVAL         = 60
@@ -327,8 +329,9 @@ class Discovery:
                     ext = self._fallback_ip()
                 if ext:
                     my_addr = ext if ":" in ext else f"{ext}:{self.port}"
-                    self._dht.move_slot_if_taken()
-                    self._dht.put(ses, self._dht.slot_for(my_addr), my_addr)
+                    if is_routable_peer_addr(my_addr):
+                        self._dht.move_slot_if_taken()
+                        self._dht.put(ses, self._dht.slot_for(my_addr), my_addr)
                 last_put = now
 
             announce_interval = LONELY_ANNOUNCE_INTERVAL if lonely else TORRENT_ANNOUNCE_INTERVAL
@@ -505,7 +508,7 @@ class Discovery:
                 try:
                     r = requests.get(url, timeout=5)
                     if r.status_code == 200:
-                        ip = r.text.strip()
+                        ip = public_ipv4(r.text)
                         if ip:
                             log.debug("[ip] public IP via %s: %s", url, ip)
                             return ip
