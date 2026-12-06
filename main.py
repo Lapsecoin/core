@@ -142,7 +142,13 @@ if os.path.exists(LOG_FILE) and os.path.getsize(LOG_FILE) > 0:
     # keep appending across restarts and only ever roll on size, so a
     # short-lived previous run's tail would still be sitting at the top of
     # the file the next run opens.
-    _log_file_handler.doRollover()
+    try:
+        _log_file_handler.doRollover()
+    except OSError:
+        # Another process holds the log open (a second launch while the first
+        # still runs, antivirus, a log viewer): Windows refuses the rename
+        # (WinError 32). The log is not worth a crash, so append to it as is.
+        pass
 class _NewestFirstTailHandler(logging.Handler):
     """Keeps LOG_TAIL_FILE as just the newest LOG_TAIL_LINES lines,
     newest at the top.
