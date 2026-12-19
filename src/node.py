@@ -84,7 +84,7 @@ _rng = _secrets.SystemRandom()
 # is the draw settling a tie or a block or two of ordinary churn, which
 # happens constantly and is not what anyone is looking for when they ask how
 # deep reorgs go.
-REORG_NOTABLE_DEPTH = 3
+REORG_NOTABLE_DEPTH = 10
 # Reorg stats on the Odds page only look this far back.
 REORG_WINDOW_DAYS = 30
 
@@ -2315,7 +2315,8 @@ class Node:
         except ValueError:
             events = []
         cutoff = now - REORG_WINDOW_DAYS * 86400
-        return [e for e in events if e[0] >= cutoff]
+        return [e for e in events
+                if e[0] >= cutoff and e[1] >= REORG_NOTABLE_DEPTH]
 
     def reorg_stats(self):
         """Deepest reorg and how many in the last REORG_WINDOW_DAYS days."""
