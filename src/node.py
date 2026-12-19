@@ -86,7 +86,7 @@ _rng = _secrets.SystemRandom()
 # deep reorgs go.
 REORG_NOTABLE_DEPTH = 10
 # Reorg stats on the Odds page only look this far back.
-REORG_WINDOW_DAYS = 30
+REORG_WINDOW_DAYS = 14
 
 SILENCE_MULTIPLE = 3.0
 
