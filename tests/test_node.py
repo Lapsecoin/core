@@ -1990,48 +1990,48 @@ class TestReorgStats:
         node, *_ = node_env
         assert node.reorg_stats() == {"deepest": 0, "count": 0, "deepest_at": 0}
 
-    def test_a_swap_of_one_or_two_blocks_is_not_counted(self, node_env):
+    def test_a_shallow_reorg_is_not_counted(self, node_env):
         """That is the draw settling a tie or ordinary churn. It happens
         constantly, and counting it would bury the rare event this exists
         to surface under noise from the common one."""
         node, *_ = node_env
         node._record_reorg(1)
-        node._record_reorg(2)
+        node._record_reorg(node_mod.REORG_NOTABLE_DEPTH - 1)
         assert node.reorg_stats()["count"] == 0
         assert node.reorg_stats()["deepest"] == 0
 
     def test_a_deeper_one_is_counted(self, node_env):
         node, *_ = node_env
-        node._record_reorg(5)
+        node._record_reorg(15)
         stats = node.reorg_stats()
-        assert stats == {"deepest": 5, "count": 1, "deepest_at": stats["deepest_at"]}
+        assert stats == {"deepest": 15, "count": 1, "deepest_at": stats["deepest_at"]}
         assert stats["deepest_at"] > 0
 
     def test_it_keeps_the_deepest_not_the_latest(self, node_env):
         node, *_ = node_env
-        node._record_reorg(9)
-        node._record_reorg(3)
-        assert node.reorg_stats() == {"deepest": 9, "count": 2,
+        node._record_reorg(19)
+        node._record_reorg(13)
+        assert node.reorg_stats() == {"deepest": 19, "count": 2,
                                       "deepest_at": node.reorg_stats()["deepest_at"]}
 
-    def test_reorgs_older_than_a_month_are_forgotten(self, node_env):
+    def test_reorgs_older_than_the_window_are_forgotten(self, node_env):
         node, *_ = node_env
         old = int(time.time()) - (node_mod.REORG_WINDOW_DAYS + 1) * 86400
-        node.storage.set_meta("reorg_events", json.dumps([[old, 12]]))
+        node.storage.set_meta("reorg_events", json.dumps([[old, 22]]))
         assert node.reorg_stats() == {"deepest": 0, "count": 0, "deepest_at": 0}
-        node._record_reorg(3)
-        assert node.reorg_stats()["deepest"] == 3 and node.reorg_stats()["count"] == 1
+        node._record_reorg(13)
+        assert node.reorg_stats()["deepest"] == 13 and node.reorg_stats()["count"] == 1
 
     def test_it_survives_a_restart(self, node_env):
         """A deep reorg may happen once in a node's life, so a counter that
         forgets it on restart is not worth reading."""
         node, keyfile, *_ = node_env
-        node._record_reorg(7)
+        node._record_reorg(17)
         reopened = node_mod.Node(
             Wallet(keyfile, node.wallet.pk), gossip=node.gossip,
             syncer=node.syncer, pool=node.pool, net_in_q=node.net_in_q,
             db_path=node.storage.path)
-        assert reopened.reorg_stats()["deepest"] == 7
+        assert reopened.reorg_stats()["deepest"] == 17
         assert reopened.reorg_stats()["count"] == 1
 
     def test_a_real_sibling_swap_through_the_draw_records_nothing(self, node_env):
